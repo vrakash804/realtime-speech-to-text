@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speech to Text</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warning-bg: #fef3c7;
+      --warning-text: #92400e;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    select {
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.7rem;
+      font-size: 0.82rem;
+    }
+
+    .status-pill {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .status-pill.listening {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-pill.listening .dot {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    textarea#transcriptBox {
+      width: 100%;
+      min-height: 150px;
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      color: var(--text);
+    }
+
+    textarea#transcriptBox:focus,
+    .inline-edit-input:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--primary);
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.9rem;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .message {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .message.error {
+      color: var(--danger);
+    }
+
+    .message.success {
+      color: var(--success);
+    }
+
+    .banner {
+      display: none;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      font-size: 0.92rem;
+      margin-bottom: 1rem;
+    }
+
+    .banner.visible {
+      display: block;
+    }
+
+    .banner.info {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 0;
+    }
+
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .table-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .lang-badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .time-cell {
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 0.4rem;
+      white-space: nowrap;
+    }
+
+    .inline-edit-input {
+      width: 100%;
+      min-height: 68px;
+      padding: 0.5rem;
+      border: 1px solid var(--primary);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      resize: vertical;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Speech to Text</h1>
+        <p class="subtitle">Speak in English, Hindi, or Hinglish and save transcriptions to SQLite.</p>
+      </div>
+    </header>
+
+    <div class="banner info">
+      <strong>Public Demo Notice:</strong> Saved transcriptions are stored in a shared database with no user accounts. Please do not record or save sensitive or private information.
+    </div>
+
+    <!-- Live Speech Recognition Card -->
+    <section class="card">
+      <div id="browserWarning" class="banner">
+        Your browser does not support the Web Speech API. Please use Google Chrome or Microsoft Edge for live microphone transcription (you can still type and save text manually).
+      </div>
+
+      <div class="controls">
+        <label for="languageSelect">Language:</label>
+        <select id="languageSelect">
+          <option value="en-IN" data-label="English (en-IN)">English (en-IN)</option>
+          <option value="hi-IN" data-label="Hindi (hi-IN)">Hindi (hi-IN)</option>
+          <option value="hi-IN" data-label="Hinglish (hi-IN)">Hinglish (hi-IN)</option>
+        </select>
+
+        <button id="startBtn" class="btn-primary" type="button">Start</button>
+        <button id="stopBtn" class="btn-danger" type="button" disabled>Stop</button>
+
+        <span id="statusPill" class="status-pill">
+          <span class="dot"></span>
+          <span id="statusText">Idle</span>
+        </span>
+      </div>
+
+      <textarea
+        id="transcriptBox"
+        maxlength="10000"
+        placeholder="Click Start and begin speaking... Your words will appear here in real time."
+      ></textarea>
+
+      <div class="footer-actions">
+        <span id="feedbackMsg" class="message"></span>
+        <div class="action-group">
+          <button id="clearBtn" class="btn-secondary" type="button">Clear</button>
+          <button id="saveBtn" class="btn-success" type="button">Save Transcription</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Saved Transcriptions Dashboard -->
+    <section class="card">
+      <div class="table-header">
+        <h2>Saved Transcriptions</h2>
+        <span id="countLabel" class="message">0 items</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Text</th>
+              <th>Language</th>
+              <th>Saved At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="transcriptionsBody">
+            <tr>
+              <td colspan="4" class="empty-state">Loading transcriptions...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // DOM element references
+    const languageSelect = document.getElementById("languageSelect");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const transcriptBox = document.getElementById("transcriptBox");
+    const statusPill = document.getElementById("statusPill");
+    const statusText = document.getElementById("statusText");
+    const feedbackMsg = document.getElementById("feedbackMsg");
+    const browserWarning = document.getElementById("browserWarning");
+    const transcriptionsBody = document.getElementById("transcriptionsBody");
+    const countLabel = document.getElementById("countLabel");
+
+    // Check browser support and HTTPS requirement for the Web Speech API
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const isSecureOrigin = window.isSecureContext;
+    const MAX_TEXT_LENGTH = 10000;
+
+    let recognition = null;
+    let isListening = false;
+    let shouldRestart = false; // True only when actively listening and safe to continue
+    let finalTranscript = "";
+    let editingId = null; // Tracks which row is currently in inline edit mode
+    let savedRows = [];   // Local cache of rows returned from the API
+
+    // Helper to display brief status feedback under the text box
+    function setFeedback(text, type = "") {
+      feedbackMsg.textContent = text;
+      feedbackMsg.className = type ? `message ${type}` : "message";
+    }
+
+    // Safely extract an error message whether the API returned JSON or plain text/HTML
+    async function extractErrorMessage(response, fallbackMessage) {
+      const contentType = response.headers.get("content-type") || "";
+      try {
+        if (contentType.includes("application/json")) {
+          const data = await response.json();
+          if (typeof data.detail === "string") {
+            return data.detail;
+          }
+          if (Array.isArray(data.detail) && data.detail.length > 0) {
+            return data.detail.map((item) => item.msg || "Invalid input").join(" ");
+          }
+        } else {
+          const text = (await response.text()).trim();
+          if (text) {
+            return `${fallbackMessage} (HTTP ${response.status})`;
+          }
+        }
+      } catch (err) {
+        // Fall back cleanly if the error body could not be parsed
+      }
+      return `${fallbackMessage} (HTTP ${response.status})`;
+    }
+
+    // Convert browser Web Speech API error codes into clear messages
+    function formatSpeechError(errorCode) {
+      const messages = {
+        "not-allowed": "Microphone permission was denied. Please allow microphone access in your browser settings.",
+        "service-not-allowed": "Speech recognition service is blocked by your browser or system settings.",
+        "audio-capture": "No microphone was detected. Please connect a microphone and try again.",
+        "network": "Network error while contacting the browser speech service. Check your internet connection.",
+        "language-not-supported": "The selected language is not supported by your browser's speech engine.",
+        "aborted": "Speech recognition was stopped.",
+      };
+      return messages[errorCode] || `Speech recognition error (${errorCode}).`;
+    }
+
+    // Update the listening status badge and Start/Stop button states
+    function setListeningUI(listening) {
+      isListening = listening;
+      startBtn.disabled = listening || !SpeechRecognition || !isSecureOrigin;
+      stopBtn.disabled = !listening;
+      statusPill.classList.toggle("listening", listening);
+      statusText.textContent = listening ? "Listening..." : "Idle";
+    }
+
+    // Join finalized text and interim text with clean spacing
+    function joinTranscript(finalPart, interimPart) {
+      const cleanFinal = finalPart.trimEnd();
+      const cleanInterim = interimPart.trim();
+      if (cleanFinal && cleanInterim) {
+        return `${cleanFinal} ${cleanInterim}`;
+      }
+      return cleanFinal || cleanInterim;
+    }
+
+    // Return the selected dropdown label (e.g., "Hinglish (hi-IN)")
+    function getSelectedLanguageLabel() {
+      const option = languageSelect.options[languageSelect.selectedIndex];
+      return option.dataset.label || option.textContent;
+    }
+
+    // Initialize Web Speech API recognition if supported and in a secure context
+    if (!SpeechRecognition) {
+      browserWarning.classList.add("visible");
+      startBtn.disabled = true;
+    } else if (!isSecureOrigin) {
+      browserWarning.textContent =
+        "Microphone speech recognition requires HTTPS (or localhost). Please open this site over HTTPS, or type and save text manually.";
+      browserWarning.classList.add("visible");
+      startBtn.disabled = true;
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        setListeningUI(true);
+        setFeedback("Microphone active. Speak now...");
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          const textChunk = result[0].transcript;
+
+          if (result.isFinal) {
+            finalTranscript = joinTranscript(finalTranscript, textChunk);
+          } else {
+            interimTranscript += textChunk;
+          }
+        }
+
+        transcriptBox.value = joinTranscript(finalTranscript, interimTranscript);
+      };
+
+      recognition.onerror = (event) => {
+        // Ignore harmless "no-speech" pauses so continuous mode can keep listening
+        if (event.error === "no-speech") {
+          return;
+        }
+        // Stop auto-restart on permission, mic, network, or language failures to prevent loops
+        shouldRestart = false;
+        setListeningUI(false);
+        setFeedback(formatSpeechError(event.error), "error");
+      };
+
+      recognition.onend = () => {
+        // Restart only when the user is still actively listening (e.g., browser pause or language switch)
+        if (shouldRestart) {
+          try {
+            recognition.lang = languageSelect.value;
+            recognition.start();
+          } catch (err) {
+            shouldRestart = false;
+            setListeningUI(false);
+            setFeedback("Speech recognition stopped unexpectedly. Click Start to resume.", "error");
+          }
+        } else {
+          setListeningUI(false);
+        }
+      };
+    }
+
+    // Start speech recognition
+    startBtn.addEventListener("click", () => {
+      if (!recognition) return;
+
+      // Preserve any existing text in the box before appending new speech
+      finalTranscript = transcriptBox.value.trim();
+      recognition.lang = languageSelect.value;
+      shouldRestart = true;
+
+      try {
+        setListeningUI(true);
+        recognition.start();
+      } catch (err) {
+        shouldRestart = false;
+        setFeedback("Could not start microphone: " + err.message, "error");
+        setListeningUI(false);
+      }
+    });
+
+    // Stop speech recognition
+    stopBtn.addEventListener("click", () => {
+      if (!recognition) return;
+      shouldRestart = false;
+      recognition.stop();
+      setListeningUI(false);
+      finalTranscript = transcriptBox.value.trim();
+      setFeedback("Stopped listening.");
+    });
+
+    // Switch language smoothly even while listening
+    languageSelect.addEventListener("change", () => {
+      if (isListening && recognition) {
+        recognition.stop(); // onend will restart once with the updated language
+        setFeedback(`Switched language to ${getSelectedLanguageLabel()}.`);
+      }
+    });
+
+    // Clear the text box
+    clearBtn.addEventListener("click", () => {
+      finalTranscript = "";
+      transcriptBox.value = "";
+      setFeedback("");
+    });
+
+    // Keep finalTranscript synced if user manually edits the box while stopped
+    transcriptBox.addEventListener("input", () => {
+      if (!isListening) {
+        finalTranscript = transcriptBox.value;
+      }
+    });
+
+    // Save current transcription to the backend API
+    saveBtn.addEventListener("click", async () => {
+      const text = transcriptBox.value.trim();
+      if (!text) {
+        setFeedback("Please speak or enter some text before saving.", "error");
+        return;
+      }
+      if (text.length > MAX_TEXT_LENGTH) {
+        setFeedback(`Transcription text cannot exceed ${MAX_TEXT_LENGTH} characters.`, "error");
+        return;
+      }
+
+      saveBtn.disabled = true;
+      try {
+        const response = await fetch("/api/transcriptions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            language: getSelectedLanguageLabel(),
+            created_at: new Date().toISOString(),
+          }),
+        });
+
+        if (!response.ok) {
+          const message = await extractErrorMessage(response, "Failed to save transcription");
+          throw new Error(message);
+        }
+
+        finalTranscript = "";
+        transcriptBox.value = "";
+        setFeedback("Transcription saved!", "success");
+        await loadTranscriptions();
+      } catch (err) {
+        setFeedback(err.message, "error");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    // Format ISO timestamp into a readable local date & time string
+    function formatTime(isoString) {
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return isoString;
+      return date.toLocaleString();
+    }
+
+    // Fetch all saved transcriptions from the backend
+    async function loadTranscriptions() {
+      try {
+        const response = await fetch("/api/transcriptions");
+        if (!response.ok) {
+          const message = await extractErrorMessage(response, "Could not load transcriptions");
+          throw new Error(message);
+        }
+        savedRows = await response.json();
+        renderTable();
+      } catch (err) {
+        transcriptionsBody.innerHTML = "";
+        const errorRow = document.createElement("tr");
+        const errorCell = document.createElement("td");
+        errorCell.colSpan = 4;
+        errorCell.className = "empty-state";
+        errorCell.textContent = `Error loading data: ${err.message}`;
+        errorRow.appendChild(errorCell);
+        transcriptionsBody.appendChild(errorRow);
+      }
+    }
+
+    // Render the dashboard table safely using DOM APIs (prevents HTML injection)
+    function renderTable() {
+      countLabel.textContent = `${savedRows.length} ${savedRows.length === 1 ? "item" : "items"}`;
+      transcriptionsBody.innerHTML = "";
+
+      if (savedRows.length === 0) {
+        const emptyRow = document.createElement("tr");
+        const emptyCell = document.createElement("td");
+        emptyCell.colSpan = 4;
+        emptyCell.className = "empty-state";
+        emptyCell.textContent = "No saved transcriptions yet.";
+        emptyRow.appendChild(emptyCell);
+        transcriptionsBody.appendChild(emptyRow);
+        return;
+      }
+
+      savedRows.forEach((item) => {
+        const row = document.createElement("tr");
+        const isEditing = editingId === item.id;
+
+        // Column 1: Text (or inline textarea when editing)
+        const textCell = document.createElement("td");
+        if (isEditing) {
+          const editArea = document.createElement("textarea");
+          editArea.className = "inline-edit-input";
+          editArea.id = `edit-input-${item.id}`;
+          editArea.maxLength = MAX_TEXT_LENGTH;
+          editArea.value = item.text;
+          textCell.appendChild(editArea);
+        } else {
+          textCell.textContent = item.text;
+        }
+        row.appendChild(textCell);
+
+        // Column 2: Language badge
+        const langCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "lang-badge";
+        badge.textContent = item.language;
+        langCell.appendChild(badge);
+        row.appendChild(langCell);
+
+        // Column 3: Saved timestamp
+        const timeCell = document.createElement("td");
+        timeCell.className = "time-cell";
+        timeCell.textContent = formatTime(item.created_at);
+        row.appendChild(timeCell);
+
+        // Column 4: Edit / Delete (or Save / Cancel during inline edit)
+        const actionsCell = document.createElement("td");
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "row-actions";
+
+        if (isEditing) {
+          const saveEditBtn = document.createElement("button");
+          saveEditBtn.type = "button";
+          saveEditBtn.className = "btn-success btn-sm";
+          saveEditBtn.textContent = "Save";
+          saveEditBtn.addEventListener("click", () => saveInlineEdit(item.id));
+
+          const cancelEditBtn = document.createElement("button");
+          cancelEditBtn.type = "button";
+          cancelEditBtn.className = "btn-secondary btn-sm";
+          cancelEditBtn.textContent = "Cancel";
+          cancelEditBtn.addEventListener("click", () => {
+            editingId = null;
+            renderTable();
+          });
+
+          actionsDiv.append(saveEditBtn, cancelEditBtn);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn-secondary btn-sm";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", () => {
+            editingId = item.id;
+            renderTable();
+          });
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn-danger btn-sm";
+          deleteBtn.textContent = "Delete";
+          deleteBtn.addEventListener("click", () => deleteTranscription(item.id));
+
+          actionsDiv.append(editBtn, deleteBtn);
+        }
+
+        actionsCell.appendChild(actionsDiv);
+        row.appendChild(actionsCell);
+        transcriptionsBody.appendChild(row);
+      });
+    }
+
+    // Save inline changes via PUT /api/transcriptions/{id}
+    async function saveInlineEdit(id) {
+      const input = document.getElementById(`edit-input-${id}`);
+      const updatedText = input ? input.value.trim() : "";
+
+      if (!updatedText) {
+        setFeedback("Transcription text cannot be empty.", "error");
+        return;
+      }
+      if (updatedText.length > MAX_TEXT_LENGTH) {
+        setFeedback(`Transcription text cannot exceed ${MAX_TEXT_LENGTH} characters.`, "error");
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/transcriptions/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: updatedText }),
+        });
+
+        if (!response.ok) {
+          const message = await extractErrorMessage(response, "Failed to update transcription");
+          throw new Error(message);
+        }
+
+        editingId = null;
+        setFeedback("Transcription updated!", "success");
+        await loadTranscriptions();
+      } catch (err) {
+        setFeedback(err.message, "error");
+      }
+    }
+
+    // Remove a transcription via DELETE /api/transcriptions/{id} after user confirmation
+    async function deleteTranscription(id) {
+      if (!window.confirm("Are you sure you want to delete this transcription?")) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/transcriptions/${id}`, {
+          method: "DELETE",
+        });
+
+        if (!response.ok) {
+          const message = await extractErrorMessage(response, "Failed to delete transcription");
+          throw new Error(message);
+        }
+
+        if (editingId === id) {
+          editingId = null;
+        }
+        setFeedback("Transcription deleted.", "success");
+        await loadTranscriptions();
+      } catch (err) {
+        setFeedback(err.message, "error");
+      }
+    }
+
+    // Load saved transcriptions when the page opens
+    loadTranscriptions();
+  </script>
+</body>
+</html>
