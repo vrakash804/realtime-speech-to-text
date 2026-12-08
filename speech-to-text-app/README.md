@@ -1,22 +1,72 @@
-# Speech to Text Web App
+# Real-Time Speech to Text (`speech-to-text-app`)
 
-A real-time Speech-to-Text web app built with **FastAPI**, **SQLite + SQLAlchemy**, and a single plain **HTML/CSS/JavaScript** frontend (`static/index.html`) using the browser's Web Speech API.
+**Live Demo:** https://realtime-speech-to-text-stj0.onrender.com  
+**Repository:** https://github.com/vrakash804/realtime-speech-to-text
+
+---
+
+## Project Overview
+
+This directory contains the runnable FastAPI backend, SQLAlchemy/SQLite data layer, and single-file frontend (`static/index.html`) for the Real-Time Speech to Text web application.
+
+---
 
 ## Features
 
-- **Language selector**: English (`en-IN`), Hindi (`hi-IN`), and Hinglish (`hi-IN`).
-- **Live speech recognition**: Continuous microphone capture with interim results displayed in real time.
-- **Save to SQLite**: Stores transcribed text, selected language, and timestamp via the FastAPI backend.
-- **Dashboard table**: View all saved transcriptions with inline **Edit** and **Delete** actions.
+- **Real-time speech recognition:** Uses the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) with `continuous = true` and `interimResults = true`.
+- **Language selector:** `English (en-IN)`, `Hindi (hi-IN)`, and `Hinglish (hi-IN)`.
+- **Saved transcriptions dashboard:** Lists records newest first with inline **Edit** and confirmation-guarded **Delete** buttons.
+- **Input validation & safety:** Pydantic strips whitespace, rejects empty/whitespace-only inputs, enforces a 10,000-character limit on text, and validates supported languages.
+- **Security & reliability:** Parameterized SQLAlchemy ORM queries, DOM `textContent` rendering, transaction rollback on database errors, and DB-backed `/health` checks.
 
-## Setup & Run
+---
 
-1. Open a terminal inside the `speech-to-text-app` folder:
-   ```bash
-   cd speech-to-text-app
-   ```
+## Technology Stack
 
-2. (Recommended) Create and activate a virtual environment:
+- **Backend:** Python, FastAPI (`0.165.2`), Uvicorn (`0.56.0`), Pydantic (`2.14.4`)
+- **Database & ORM:** SQLite (default, or `DATABASE_URL`), SQLAlchemy (`2.1.10`)
+- **Frontend:** Plain HTML5, CSS3, Vanilla JavaScript, Browser Web Speech API
+
+---
+
+## System Architecture
+
+```text
+Browser (static/index.html)
+ ├── Web Speech API (microphone audio -> live interim & final text)
+ └── fetch("/api/transcriptions...")
+         │
+         ▼
+FastAPI Application (main.py)
+ ├── Pydantic Schemas (schemas.py)  --> trims whitespace & validates payloads
+ ├── SQLAlchemy ORM (models.py)     --> Transcription table mapping
+ └── DB Session (database.py)       --> SQLite file (or DATABASE_URL env var)
+```
+
+---
+
+## Project Folder Structure
+
+```text
+speech-to-text-app/
+├── main.py              # FastAPI app, static file serving, and REST endpoints
+├── database.py          # SQLAlchemy engine, anchored SQLite path, and get_db()
+├── models.py            # SQLAlchemy Transcription ORM model
+├── schemas.py           # Pydantic request/response schemas and validators
+├── requirements.txt     # Pinned dependencies
+├── README.md            # App documentation
+├── .gitignore
+└── static/
+    └── index.html       # Single-file HTML/CSS/JS frontend
+```
+
+---
+
+## Local Installation Instructions
+
+From inside `speech-to-text-app/`:
+
+1. **Create and activate a virtual environment:**
    - **Windows (PowerShell):**
      ```powershell
      python -m venv venv
@@ -28,23 +78,78 @@ A real-time Speech-to-Text web app built with **FastAPI**, **SQLite + SQLAlchemy
      source venv/bin/activate
      ```
 
-3. Install dependencies:
+2. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Start the server:
+3. **Start the server:**
    ```bash
    uvicorn main:app --reload
    ```
 
-5. Open `http://127.0.0.1:8000` in **Google Chrome** or **Microsoft Edge** (browsers with Web Speech API support) and allow microphone access when prompted.
+4. **Open the app:**
+   Visit `http://127.0.0.1:8000` in **Google Chrome** or **Microsoft Edge** and allow microphone access when prompted.
+
+---
 
 ## API Endpoints
 
-- `GET /` — Serves `static/index.html`
-- `GET /health` — Health check (`{"status": "ok"}`)
-- `POST /api/transcriptions` — Save a transcription
-- `GET /api/transcriptions` — List all saved transcriptions
-- `PUT /api/transcriptions/{id}` — Update a transcription by ID
-- `DELETE /api/transcriptions/{id}` — Delete a transcription by ID
+| Method | Endpoint | Description | Responses |
+|---|---|---|---|
+| `GET` | `/` | Serves `static/index.html` | `200 OK` |
+| `GET` | `/health` | Checks app and DB connectivity (`SELECT 1`) | `200 OK`, `503 Service Unavailable` |
+| `POST` | `/api/transcriptions` | Creates a new transcription (`text`, `language`, optional `created_at`) | `201 Created`, `422 Unprocessable Entity`, `500` |
+| `GET` | `/api/transcriptions` | Lists all saved transcriptions (newest first) | `200 OK`, `500` |
+| `PUT` | `/api/transcriptions/{id}` | Updates `text` (and optional `language`) for a record (`id >= 1`) | `200 OK`, `404 Not Found`, `422`, `500` |
+| `DELETE` | `/api/transcriptions/{id}` | Deletes a record by ID (`id >= 1`) | `200 OK`, `404 Not Found`, `422`, `500` |
+
+---
+
+## Database Schema
+
+Table: `transcriptions` (defined in `models.py`)
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `INTEGER` | Primary Key, Indexed | Auto-incremented row identifier |
+| `text` | `TEXT` | `NOT NULL` | Trimmed string, 1 to 10,000 characters |
+| `language` | `VARCHAR(50)` | `NOT NULL` | `English (en-IN)`, `Hindi (hi-IN)`, or `Hinglish (hi-IN)` |
+| `created_at` | `DATETIME` | `NOT NULL` | Stored in UTC; serialized with UTC timezone (`Z`) |
+
+---
+
+## Render Deployment Instructions
+
+- **Root Directory:** `speech-to-text-app`
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path:** `/health`
+- **Environment Variables:** Optionally set `DATABASE_URL` for a managed database (defaults to `transcriptions.db` in this directory).
+
+---
+
+## Testing Information
+
+- **Manual testing:** Verified English and Hindi speech recognition, partial Hinglish recognition, all CRUD operations, frontend empty-input checks, and persistence across page refresh and server restarts.
+- **Live HTTP verification:** Verified `GET /`, `GET /health`, valid `POST`/`GET`/`PUT`/`DELETE` flows, `422` validation errors (empty, whitespace-only, unsupported language, >10,000 chars, invalid path ID), `404` responses, and restart persistence against a running `uvicorn` server.
+- **Automated test suite:** No standalone `pytest` suite is included in the repository yet.
+
+---
+
+## Known Limitations
+
+- Speech recognition uses the browser **Web Speech API** (Chrome/Edge), not a self-hosted model.
+- Hinglish recognition accuracy depends on the browser's speech recognition service and may transliterate English words into Devanagari.
+- SQLite storage on Render's free tier is not guaranteed to persist across instance restarts or redeploys.
+- Free hosting may experience cold-start delays after inactivity.
+- The public demo uses shared transcription history without authentication or rate limiting; do not save sensitive data.
+
+---
+
+## Future Improvements
+
+- Add user authentication and per-user transcription isolation.
+- Use managed PostgreSQL via `DATABASE_URL` for durable cloud storage.
+- Add a server-side/self-hosted ASR option (e.g., Whisper) for cross-browser and Hinglish accuracy.
+- Add an automated `pytest` test suite and API rate limiting.
