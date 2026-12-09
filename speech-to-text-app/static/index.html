@@ -255,12 +255,38 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
       margin-bottom: 1rem;
     }
 
     .table-header h2 {
       margin: 0;
       font-size: 1.2rem;
+    }
+
+    .dashboard-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .search-input {
+      flex: 1 1 220px;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .search-input:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--primary);
     }
 
     .table-wrapper {
@@ -386,6 +412,25 @@
         <span id="countLabel" class="message">0 items</span>
       </div>
 
+      <div class="dashboard-filters">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="Search saved transcriptions..."
+          aria-label="Search saved transcriptions"
+        />
+        <select id="languageFilter" aria-label="Filter by language">
+          <option value="all">All Languages</option>
+          <option value="English (en-IN)">English</option>
+          <option value="Hindi (hi-IN)">Hindi</option>
+          <option value="Hinglish (hi-IN)">Hinglish</option>
+        </select>
+        <button id="clearFiltersBtn" class="btn-secondary" type="button" disabled>
+          Clear Filters
+        </button>
+      </div>
+
       <div class="table-wrapper">
         <table>
           <thead>
@@ -420,6 +465,9 @@
     const browserWarning = document.getElementById("browserWarning");
     const transcriptionsBody = document.getElementById("transcriptionsBody");
     const countLabel = document.getElementById("countLabel");
+    const searchInput = document.getElementById("searchInput");
+    const languageFilter = document.getElementById("languageFilter");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
 
     // Check browser support and HTTPS requirement for the Web Speech API
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -685,9 +733,54 @@
       }
     }
 
+    // Filter saved transcriptions by search query (case-insensitive) and selected language
+    function getFilteredRows() {
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedLanguage = languageFilter.value;
+
+      return savedRows.filter((item) => {
+        const matchesLanguage =
+          selectedLanguage === "all" || item.language === selectedLanguage;
+        const matchesSearch =
+          !query || item.text.toLowerCase().includes(query);
+        return matchesLanguage && matchesSearch;
+      });
+    }
+
+    // Re-render table immediately on search input or language filter changes
+    searchInput.addEventListener("input", () => {
+      renderTable();
+    });
+
+    languageFilter.addEventListener("change", () => {
+      renderTable();
+    });
+
+    clearFiltersBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      languageFilter.value = "all";
+      renderTable();
+    });
+
     // Render the dashboard table safely using DOM APIs (prevents HTML injection)
     function renderTable() {
-      countLabel.textContent = `${savedRows.length} ${savedRows.length === 1 ? "item" : "items"}`;
+      const query = searchInput.value.trim();
+      const selectedLanguage = languageFilter.value;
+      const hasActiveFilters = query !== "" || selectedLanguage !== "all";
+      const filteredRows = getFilteredRows();
+
+      clearFiltersBtn.disabled = !hasActiveFilters;
+
+      if (hasActiveFilters) {
+        countLabel.textContent = `${filteredRows.length} matching (of ${savedRows.length})`;
+      } else {
+        countLabel.textContent = `${savedRows.length} ${savedRows.length === 1 ? "item" : "items"}`;
+      }
+
+      if (editingId !== null && !filteredRows.some((item) => item.id === editingId)) {
+        editingId = null;
+      }
+
       transcriptionsBody.innerHTML = "";
 
       if (savedRows.length === 0) {
@@ -701,7 +794,19 @@
         return;
       }
 
-      savedRows.forEach((item) => {
+      if (filteredRows.length === 0) {
+        const noMatchRow = document.createElement("tr");
+        const noMatchCell = document.createElement("td");
+        noMatchCell.colSpan = 4;
+        noMatchCell.className = "empty-state";
+        noMatchCell.textContent =
+          "No matching transcriptions found. Try adjusting your search or language filter.";
+        noMatchRow.appendChild(noMatchCell);
+        transcriptionsBody.appendChild(noMatchRow);
+        return;
+      }
+
+      filteredRows.forEach((item) => {
         const row = document.createElement("tr");
         const isEditing = editingId === item.id;
 
