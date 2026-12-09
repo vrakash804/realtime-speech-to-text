@@ -75,10 +75,14 @@ realtime-speech-to-text/
     ├── models.py                      # SQLAlchemy Transcription ORM model
     ├── schemas.py                     # Pydantic validation and response schemas
     ├── requirements.txt               # Pinned Python dependencies
+    ├── requirements-dev.txt           # Testing dependencies (pytest, httpx)
     ├── README.md                      # App-level setup and API reference
     ├── .gitignore
-    └── static/
-        └── index.html                 # Single-file HTML/CSS/JS frontend
+    ├── static/
+    │   └── index.html                 # Single-file HTML/CSS/JS frontend
+    └── tests/
+        ├── conftest.py                # Isolated temporary SQLite fixtures
+        └── test_api.py                # Automated FastAPI endpoint & validation tests
 ```
 
 *(Runtime artifacts such as `transcriptions.db`, `venv/`, and `__pycache__/` are excluded via `.gitignore`.)*
@@ -176,14 +180,22 @@ Table: `transcriptions` (defined in `speech-to-text-app/models.py`)
 
 ## Testing Information
 
+- **Automated API Test Suite (`pytest`):**
+  The `speech-to-text-app/tests/` suite uses `pytest` and FastAPI's `TestClient` against an isolated temporary SQLite database per test (`tests/conftest.py`), so your local `transcriptions.db` data is never modified or deleted.
+  - Install testing dependencies and run tests:
+    ```bash
+    cd speech-to-text-app
+    pip install -r requirements-dev.txt
+    pytest -v
+    ```
+  - **Covered test cases (17 tests):**
+    - Homepage (`GET /`) and database-backed health check (`GET /health`)
+    - Creating, reading (empty list and newest-first ordering), updating, and deleting transcriptions
+    - Empty and whitespace-only `text` / `language` validation (`422`) on `POST` and `PUT`
+    - Unsupported language validation (`422`) on `POST` and `PUT`
+    - 10,000-character boundary acceptance (`201`) and >10,000-character rejection (`422`) on `POST` and `PUT`
+    - Nonexistent transcription IDs (`404`) and non-positive IDs (`422`)
 - **Manual UI & Speech Testing:** Verified English and Hindi speech recognition, partial Hinglish recognition, all four CRUD operations, empty-input validation in the frontend, and database persistence across page refresh and server restarts.
-- **Live HTTP Endpoint Verification:** Verified against a running `uvicorn` instance covering:
-  - `GET /` (`200 OK`) and `GET /health` (`200 OK` with `{"status": "ok", "database": "connected"}`)
-  - Valid `POST` (`201`), `GET` (`200`), `PUT` (`200`), and `DELETE` (`200`) operations, whitespace trimming, and a `10,000`-character boundary `POST`
-  - Validation rejection (`422`) for empty text, whitespace-only text, whitespace-only language, unsupported language, oversized text (`10,001` characters), and invalid path ID (`0`)
-  - `404 Not Found` for nonexistent IDs
-  - SQLite persistence across server restarts and when launching from a different working directory
-- **Automated Test Suite:** No standalone `pytest` suite is included in the repository yet.
 
 ---
 
@@ -217,4 +229,4 @@ Table: `transcriptions` (defined in `speech-to-text-app/models.py`)
 - Add user authentication (JWT or session-based) and per-user data isolation.
 - Migrate production persistence to a managed PostgreSQL database on Render (with `psycopg` / `psycopg2-binary` and `DATABASE_URL`).
 - Integrate a server-side or self-hosted ASR model (such as Whisper) for cross-browser compatibility and improved Hinglish accuracy.
-- Add an automated `pytest` test suite and API rate limiting.
+- Add API rate limiting and end-to-end browser tests for microphone UI flows.

@@ -54,10 +54,14 @@ speech-to-text-app/
 ├── models.py            # SQLAlchemy Transcription ORM model
 ├── schemas.py           # Pydantic request/response schemas and validators
 ├── requirements.txt     # Pinned dependencies
+├── requirements-dev.txt # Testing dependencies (pytest, httpx)
 ├── README.md            # App documentation
 ├── .gitignore
-└── static/
-    └── index.html       # Single-file HTML/CSS/JS frontend
+├── static/
+│   └── index.html       # Single-file HTML/CSS/JS frontend
+└── tests/
+    ├── conftest.py      # Isolated temporary SQLite fixtures
+    └── test_api.py      # Automated FastAPI endpoint & validation tests
 ```
 
 ---
@@ -131,9 +135,12 @@ Table: `transcriptions` (defined in `models.py`)
 
 ## Testing Information
 
+- **Automated API tests (`pytest`):** Uses `pytest` and FastAPI `TestClient` with an isolated temporary SQLite database per test (`tests/conftest.py`), leaving `transcriptions.db` untouched.
+  ```bash
+  pip install -r requirements-dev.txt
+  pytest -v
+  ```
 - **Manual testing:** Verified English and Hindi speech recognition, partial Hinglish recognition, all CRUD operations, frontend empty-input checks, and persistence across page refresh and server restarts.
-- **Live HTTP verification:** Verified `GET /`, `GET /health`, valid `POST`/`GET`/`PUT`/`DELETE` flows, `422` validation errors (empty, whitespace-only, unsupported language, >10,000 chars, invalid path ID), `404` responses, and restart persistence against a running `uvicorn` server.
-- **Automated test suite:** No standalone `pytest` suite is included in the repository yet.
 
 ---
 
@@ -152,4 +159,4 @@ Table: `transcriptions` (defined in `models.py`)
 - Add user authentication and per-user transcription isolation.
 - Use managed PostgreSQL via `DATABASE_URL` for durable cloud storage.
 - Add a server-side/self-hosted ASR option (e.g., Whisper) for cross-browser and Hinglish accuracy.
-- Add an automated `pytest` test suite and API rate limiting.
+- Add API rate limiting and end-to-end browser tests for microphone UI flows.
