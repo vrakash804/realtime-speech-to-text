@@ -9,14 +9,15 @@
       --bg: #f4f6fb;
       --card: #ffffff;
       --text: #1e293b;
-      --muted: #64748b;
+      --muted: #475569;
       --border: #e2e8f0;
+      --input-border: #64748b;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --danger: #dc2626;
       --danger-hover: #b91c1c;
-      --success: #16a34a;
-      --success-hover: #15803d;
+      --success: #15803d;
+      --success-hover: #166534;
       --warning-bg: #fef3c7;
       --warning-text: #92400e;
       --radius: 12px;
@@ -24,6 +25,35 @@
 
     * {
       box-sizing: border-box;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0.75rem;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      z-index: 1000;
+    }
+
+    .skip-link:focus {
+      left: 1rem;
     }
 
     body {
@@ -38,6 +68,12 @@
     .container {
       max-width: 960px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    main {
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
@@ -86,7 +122,8 @@
 
     select {
       padding: 0.55rem 0.75rem;
-      border: 1px solid var(--border);
+      min-height: 40px;
+      border: 1px solid var(--input-border);
       border-radius: 8px;
       font-size: 0.95rem;
       background: #fff;
@@ -97,10 +134,21 @@
       border: none;
       border-radius: 8px;
       padding: 0.55rem 1rem;
+      min-height: 40px;
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible,
+    .table-wrapper:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
     }
 
     button:disabled {
@@ -145,8 +193,9 @@
     }
 
     .btn-sm {
-      padding: 0.35rem 0.7rem;
-      font-size: 0.82rem;
+      padding: 0.4rem 0.75rem;
+      min-height: 36px;
+      font-size: 0.85rem;
     }
 
     .status-pill {
@@ -187,7 +236,7 @@
       width: 100%;
       min-height: 150px;
       padding: 0.9rem;
-      border: 1px solid var(--border);
+      border: 1px solid var(--input-border);
       border-radius: 8px;
       font-family: inherit;
       font-size: 1rem;
@@ -197,7 +246,6 @@
 
     textarea#transcriptBox:focus,
     .inline-edit-input:focus {
-      outline: 2px solid rgba(37, 99, 235, 0.25);
       border-color: var(--primary);
     }
 
@@ -275,8 +323,9 @@
 
     .search-input {
       flex: 1 1 220px;
+      min-height: 40px;
       padding: 0.55rem 0.75rem;
-      border: 1px solid var(--border);
+      border: 1px solid var(--input-border);
       border-radius: 8px;
       font-family: inherit;
       font-size: 0.95rem;
@@ -285,7 +334,6 @@
     }
 
     .search-input:focus {
-      outline: 2px solid rgba(37, 99, 235, 0.25);
       border-color: var(--primary);
     }
 
@@ -330,8 +378,13 @@
       font-size: 0.85rem;
     }
 
+    .text-cell {
+      word-break: break-word;
+    }
+
     .row-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.4rem;
       white-space: nowrap;
     }
@@ -352,9 +405,51 @@
       color: var(--muted);
       padding: 2rem 1rem;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      button {
+        transition: none;
+      }
+
+      .status-pill.listening .dot {
+        animation: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem 0.75rem;
+      }
+
+      .card {
+        padding: 1.1rem;
+      }
+
+      .status-pill {
+        margin-left: 0;
+      }
+
+      .controls,
+      .dashboard-filters,
+      .footer-actions {
+        align-items: stretch;
+      }
+
+      .action-group {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .action-group button,
+      .dashboard-filters select,
+      .dashboard-filters button {
+        flex: 1 1 auto;
+      }
+    }
   </style>
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
   <div class="container">
     <header>
       <div>
@@ -363,13 +458,15 @@
       </div>
     </header>
 
-    <div class="banner info">
+    <div class="banner info" role="note" aria-label="Public demo notice">
       <strong>Public Demo Notice:</strong> Saved transcriptions are stored in a shared database with no user accounts. Please do not record or save sensitive or private information.
     </div>
 
+    <main id="mainContent">
     <!-- Live Speech Recognition Card -->
-    <section class="card">
-      <div id="browserWarning" class="banner">
+    <section class="card" aria-labelledby="recorderHeading">
+      <h2 id="recorderHeading" class="sr-only">Live Speech Recognition</h2>
+      <div id="browserWarning" class="banner" role="alert">
         Your browser does not support the Web Speech API. Please use Google Chrome or Microsoft Edge for live microphone transcription (you can still type and save text manually).
       </div>
 
@@ -381,46 +478,50 @@
           <option value="hi-IN" data-label="Hinglish (hi-IN)">Hinglish (hi-IN)</option>
         </select>
 
-        <button id="startBtn" class="btn-primary" type="button">Start</button>
-        <button id="stopBtn" class="btn-danger" type="button" disabled>Stop</button>
+        <button id="startBtn" class="btn-primary" type="button" aria-label="Start speech recognition">Start</button>
+        <button id="stopBtn" class="btn-danger" type="button" aria-label="Stop speech recognition" disabled>Stop</button>
 
-        <span id="statusPill" class="status-pill">
-          <span class="dot"></span>
+        <span id="statusPill" class="status-pill" role="status" aria-live="polite" aria-atomic="true">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="sr-only">Recording status: </span>
           <span id="statusText">Idle</span>
         </span>
       </div>
 
+      <label for="transcriptBox" class="sr-only">Transcription text</label>
       <textarea
         id="transcriptBox"
         maxlength="10000"
+        aria-describedby="feedbackMsg"
         placeholder="Click Start and begin speaking... Your words will appear here in real time."
       ></textarea>
 
       <div class="footer-actions">
-        <span id="feedbackMsg" class="message"></span>
+        <span id="feedbackMsg" class="message" role="status" aria-live="polite" aria-atomic="true"></span>
         <div class="action-group">
-          <button id="clearBtn" class="btn-secondary" type="button">Clear</button>
+          <button id="clearBtn" class="btn-secondary" type="button" aria-label="Clear transcription text">Clear</button>
           <button id="saveBtn" class="btn-success" type="button">Save Transcription</button>
         </div>
       </div>
     </section>
 
     <!-- Saved Transcriptions Dashboard -->
-    <section class="card">
+    <section class="card" aria-labelledby="dashboardHeading">
       <div class="table-header">
-        <h2>Saved Transcriptions</h2>
-        <span id="countLabel" class="message">0 items</span>
+        <h2 id="dashboardHeading">Saved Transcriptions</h2>
+        <span id="countLabel" class="message" aria-live="polite">0 items</span>
       </div>
 
-      <div class="dashboard-filters">
+      <div class="dashboard-filters" role="search" aria-label="Filter saved transcriptions">
+        <label for="searchInput" class="sr-only">Search saved transcriptions</label>
         <input
           id="searchInput"
           class="search-input"
           type="search"
           placeholder="Search saved transcriptions..."
-          aria-label="Search saved transcriptions"
         />
-        <select id="languageFilter" aria-label="Filter by language">
+        <label for="languageFilter" class="sr-only">Filter by language</label>
+        <select id="languageFilter">
           <option value="all">All Languages</option>
           <option value="English (en-IN)">English</option>
           <option value="Hindi (hi-IN)">Hindi</option>
@@ -429,19 +530,20 @@
         <button id="clearFiltersBtn" class="btn-secondary" type="button" disabled>
           Clear Filters
         </button>
-        <button id="exportCsvBtn" class="btn-primary" type="button" disabled>
+        <button id="exportCsvBtn" class="btn-primary" type="button" aria-label="Download filtered transcriptions as CSV" disabled>
           Download CSV
         </button>
       </div>
 
-      <div class="table-wrapper">
+      <div class="table-wrapper" tabindex="0" role="region" aria-label="Saved transcriptions table">
         <table>
+          <caption class="sr-only">Saved speech transcriptions</caption>
           <thead>
             <tr>
-              <th>Text</th>
-              <th>Language</th>
-              <th>Saved At</th>
-              <th>Actions</th>
+              <th scope="col">Text</th>
+              <th scope="col">Language</th>
+              <th scope="col">Saved At</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="transcriptionsBody">
@@ -452,6 +554,7 @@
         </table>
       </div>
     </section>
+    </main>
   </div>
 
   <script>
@@ -485,10 +588,17 @@
     let editingId = null; // Tracks which row is currently in inline edit mode
     let savedRows = [];   // Local cache of rows returned from the API
 
-    // Helper to display brief status feedback under the text box
+    // Helper to display status feedback and announce errors/successes to assistive technologies
     function setFeedback(text, type = "") {
       feedbackMsg.textContent = text;
       feedbackMsg.className = type ? `message ${type}` : "message";
+      if (type === "error") {
+        feedbackMsg.setAttribute("role", "alert");
+        feedbackMsg.setAttribute("aria-live", "assertive");
+      } else {
+        feedbackMsg.setAttribute("role", "status");
+        feedbackMsg.setAttribute("aria-live", "polite");
+      }
     }
 
     // Safely extract an error message whether the API returned JSON or plain text/HTML
@@ -826,7 +936,7 @@
     });
 
     // Render the dashboard table safely using DOM APIs (prevents HTML injection)
-    function renderTable() {
+    function renderTable(focusEditId = null) {
       const query = searchInput.value.trim();
       const selectedLanguage = languageFilter.value;
       const hasActiveFilters = query !== "" || selectedLanguage !== "all";
@@ -876,12 +986,20 @@
 
         // Column 1: Text (or inline textarea when editing)
         const textCell = document.createElement("td");
+        textCell.className = "text-cell";
         if (isEditing) {
           const editArea = document.createElement("textarea");
           editArea.className = "inline-edit-input";
           editArea.id = `edit-input-${item.id}`;
           editArea.maxLength = MAX_TEXT_LENGTH;
+          editArea.setAttribute("aria-label", `Edit transcription ${item.id}`);
           editArea.value = item.text;
+          editArea.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+              editingId = null;
+              renderTable(item.id);
+            }
+          });
           textCell.appendChild(editArea);
         } else {
           textCell.textContent = item.text;
@@ -912,32 +1030,41 @@
           saveEditBtn.type = "button";
           saveEditBtn.className = "btn-success btn-sm";
           saveEditBtn.textContent = "Save";
+          saveEditBtn.setAttribute("aria-label", `Save edited transcription ${item.id}`);
           saveEditBtn.addEventListener("click", () => saveInlineEdit(item.id));
 
           const cancelEditBtn = document.createElement("button");
           cancelEditBtn.type = "button";
           cancelEditBtn.className = "btn-secondary btn-sm";
           cancelEditBtn.textContent = "Cancel";
+          cancelEditBtn.setAttribute("aria-label", `Cancel editing transcription ${item.id}`);
           cancelEditBtn.addEventListener("click", () => {
             editingId = null;
-            renderTable();
+            renderTable(item.id);
           });
 
           actionsDiv.append(saveEditBtn, cancelEditBtn);
         } else {
           const editBtn = document.createElement("button");
           editBtn.type = "button";
+          editBtn.id = `edit-btn-${item.id}`;
           editBtn.className = "btn-secondary btn-sm";
           editBtn.textContent = "Edit";
+          editBtn.setAttribute("aria-label", `Edit transcription ${item.id}`);
           editBtn.addEventListener("click", () => {
             editingId = item.id;
             renderTable();
+            const editInput = document.getElementById(`edit-input-${item.id}`);
+            if (editInput) {
+              editInput.focus();
+            }
           });
 
           const deleteBtn = document.createElement("button");
           deleteBtn.type = "button";
           deleteBtn.className = "btn-danger btn-sm";
           deleteBtn.textContent = "Delete";
+          deleteBtn.setAttribute("aria-label", `Delete transcription ${item.id}`);
           deleteBtn.addEventListener("click", () => deleteTranscription(item.id));
 
           actionsDiv.append(editBtn, deleteBtn);
@@ -947,6 +1074,13 @@
         row.appendChild(actionsCell);
         transcriptionsBody.appendChild(row);
       });
+
+      if (focusEditId !== null) {
+        const targetEditBtn = document.getElementById(`edit-btn-${focusEditId}`);
+        if (targetEditBtn) {
+          targetEditBtn.focus();
+        }
+      }
     }
 
     // Save inline changes via PUT /api/transcriptions/{id}

@@ -18,7 +18,7 @@ This directory contains the runnable FastAPI backend, SQLAlchemy/SQLite data lay
 - **Saved transcriptions dashboard:** Lists records newest first with inline **Edit** and confirmation-guarded **Delete** buttons, plus real-time case-insensitive search, combined language filtering (`All Languages`, `English`, `Hindi`, `Hinglish`), matching item count, and a **Clear Filters** button.
 - **CSV export:** Click **Download CSV** to export the currently filtered rows (`ID`, `Text`, `Language`, `Created At`) to `transcriptions-YYYY-MM-DD.csv` using UTF-8 with BOM (preserving Hindi/Devanagari characters in Excel), RFC 4180 escaping, and formula-injection neutralization. The button disables when no matching records exist.
 - **Input validation & safety:** Pydantic strips whitespace, rejects empty/whitespace-only inputs, enforces a 10,000-character limit on text, and validates supported languages.
-- **Security & reliability:** Parameterized SQLAlchemy ORM queries, DOM `textContent` rendering, transaction rollback on database errors, and DB-backed `/health` checks.
+- **Security, reliability & accessibility:** Parameterized SQLAlchemy ORM queries, DOM `textContent` rendering, transaction rollback on database errors, DB-backed `/health` checks, semantic landmarks, accessible form/button labels, ARIA live announcements, `:focus-visible` keyboard focus indicators, improved contrast, `prefers-reduced-motion` support, and responsive mobile layout.
 
 ---
 
