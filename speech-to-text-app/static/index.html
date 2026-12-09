@@ -429,6 +429,9 @@
         <button id="clearFiltersBtn" class="btn-secondary" type="button" disabled>
           Clear Filters
         </button>
+        <button id="exportCsvBtn" class="btn-primary" type="button" disabled>
+          Download CSV
+        </button>
       </div>
 
       <div class="table-wrapper">
@@ -468,6 +471,7 @@
     const searchInput = document.getElementById("searchInput");
     const languageFilter = document.getElementById("languageFilter");
     const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
 
     // Check browser support and HTTPS requirement for the Web Speech API
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -722,6 +726,7 @@
         savedRows = await response.json();
         renderTable();
       } catch (err) {
+        exportCsvBtn.disabled = true;
         transcriptionsBody.innerHTML = "";
         const errorRow = document.createElement("tr");
         const errorCell = document.createElement("td");
@@ -762,6 +767,64 @@
       renderTable();
     });
 
+    // Escape one CSV cell (RFC 4180) and neutralize spreadsheet formula injection
+    function formatCsvCell(value) {
+      const str = value === null || value === undefined ? "" : String(value);
+      const safe = /^[=+\-@\t\r]/.test(str) || /^\s+[=+\-@]/.test(str)
+        ? `'${str}`
+        : str;
+      if (/[",\r\n]/.test(safe)) {
+        return `"${safe.replace(/"/g, '""')}"`;
+      }
+      return safe;
+    }
+
+    // Build a date-stamped CSV filename (e.g., transcriptions-2026-12-09.csv)
+    function buildCsvFilename() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `transcriptions-${year}-${month}-${day}.csv`;
+    }
+
+    // Export currently filtered transcriptions as UTF-8 with BOM CSV
+    exportCsvBtn.addEventListener("click", () => {
+      const rowsToExport = getFilteredRows();
+      if (rowsToExport.length === 0) {
+        return;
+      }
+
+      const headers = ["ID", "Text", "Language", "Created At"];
+      const csvLines = [
+        headers.map(formatCsvCell).join(","),
+        ...rowsToExport.map((item) =>
+          [item.id, item.text, item.language, item.created_at]
+            .map(formatCsvCell)
+            .join(",")
+        ),
+      ];
+
+      // Prepend UTF-8 BOM (\uFEFF) so Excel renders Hindi/Devanagari characters properly
+      const csvContent = "\uFEFF" + csvLines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const filename = buildCsvFilename();
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+
+      setFeedback(
+        `Exported ${rowsToExport.length} ${rowsToExport.length === 1 ? "transcription" : "transcriptions"} to ${filename}.`,
+        "success"
+      );
+    });
+
     // Render the dashboard table safely using DOM APIs (prevents HTML injection)
     function renderTable() {
       const query = searchInput.value.trim();
@@ -770,6 +833,7 @@
       const filteredRows = getFilteredRows();
 
       clearFiltersBtn.disabled = !hasActiveFilters;
+      exportCsvBtn.disabled = filteredRows.length === 0;
 
       if (hasActiveFilters) {
         countLabel.textContent = `${filteredRows.length} matching (of ${savedRows.length})`;
