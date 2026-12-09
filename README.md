@@ -7,7 +7,21 @@
 
 ## Project Overview
 
-A full-stack speech-to-text web application built with **Python FastAPI**, **SQLite + SQLAlchemy**, and a single plain **HTML/CSS/JavaScript** frontend. Users can transcribe speech in real time using their browser microphone, review or edit the text, save transcriptions with language metadata and timestamps to SQLite, and manage saved records from a dashboard table.
+A full-stack speech-to-text web application built with **Python FastAPI**, **SQLite + SQLAlchemy**, and a single plain **HTML/CSS/JavaScript** frontend. Users can transcribe speech in real time using their browser microphone, review or edit the text, save transcriptions with language metadata and UTC timestamps to SQLite, and manage saved records from a dashboard table.
+
+---
+
+## Quick Start
+
+- **Try online:** Open the [Live Demo](https://realtime-speech-to-text-stj0.onrender.com) in Google Chrome or Microsoft Edge and allow microphone access.
+- **Run locally:**
+  ```bash
+  git clone https://github.com/vrakash804/realtime-speech-to-text.git
+  cd realtime-speech-to-text/speech-to-text-app
+  pip install -r requirements.txt
+  uvicorn main:app --reload
+  ```
+  Then open `http://127.0.0.1:8000` in Chrome or Edge. See [Local Installation Instructions](#local-installation-instructions) for virtual environment setup.
 
 ---
 
@@ -17,15 +31,16 @@ A full-stack speech-to-text web application built with **Python FastAPI**, **SQL
 - **Language selection:** Supports `English (en-IN)`, `Hindi (hi-IN)`, and `Hinglish (hi-IN)`.
 - **Saved transcriptions dashboard:** Displays saved records (newest first) with inline **Edit** and confirmation-guarded **Delete** actions.
 - **Input validation & safety:** Pydantic strips whitespace, rejects empty/whitespace-only inputs, enforces a 10,000-character limit on text, and validates supported languages.
-- **Security hygiene:** Uses SQLAlchemy ORM parameterized queries (SQL injection protection), DOM `textContent` rendering (XSS protection), and `window.isSecureContext` checks for HTTPS microphone access.
+- **Security hygiene:** Uses SQLAlchemy ORM parameterized queries (SQL injection protection), DOM `textContent` rendering (XSS protection), `window.isSecureContext` checks for HTTPS microphone access, and a shared-demo notice banner.
 - **Health monitoring:** `GET /health` verifies both application availability and database connectivity (`SELECT 1`).
 
 ---
 
 ## Technology Stack
 
-- **Backend:** Python, FastAPI (`0.165.2`), Uvicorn (`0.56.0`), Pydantic (`2.14.4`)
-- **Database & ORM:** SQLite (default, or configurable `DATABASE_URL`), SQLAlchemy (`2.1.10`)
+- **Runtime:** Python `3.14.3`
+- **Backend:** FastAPI (`0.165.2`), Uvicorn (`0.56.0`), Pydantic (`2.14.4`)
+- **Database & ORM:** SQLite (default via standard-library `sqlite3`, or configurable `DATABASE_URL`), SQLAlchemy (`2.1.10`)
 - **Frontend:** Plain HTML5, CSS3, Vanilla JavaScript, Browser Web Speech API
 
 ---
@@ -90,18 +105,18 @@ realtime-speech-to-text/
      source venv/bin/activate
      ```
 
-3. **Install dependencies:**
+3. **Install pinned dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-4. **Start the server:**
+4. **Start the development server:**
    ```bash
    uvicorn main:app --reload
    ```
 
 5. **Open the app:**
-   Visit `http://127.0.0.1:8000` in **Google Chrome** or **Microsoft Edge** and allow microphone access when prompted.
+   Visit `http://127.0.0.1:8000` in **Google Chrome** or **Microsoft Edge** and grant microphone permission when prompted.
 
 ---
 
@@ -149,8 +164,13 @@ Table: `transcriptions` (defined in `speech-to-text-app/models.py`)
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/health`
-3. *(Optional)* Set the `DATABASE_URL` environment variable to a managed PostgreSQL instance or persistent disk path if you need durable storage across restarts. If omitted, the app uses `speech-to-text-app/transcriptions.db`.
-4. Access the deployed site via Render's `https://` URL (required by browsers for microphone and Web Speech API access).
+3. Configure **Environment Variables**:
+   - **Required for matching the verified deployment runtime:**
+     ```text
+     PYTHON_VERSION=3.14.3
+     ```
+   - **Optional (`DATABASE_URL`):** If omitted, the app defaults to `speech-to-text-app/transcriptions.db` using SQLite. To connect a **managed PostgreSQL** database instead, setting `DATABASE_URL` alone is not sufficient—you must also add a compatible PostgreSQL driver (such as `psycopg[binary]` or `psycopg2-binary`) to `requirements.txt` and ensure the URL scheme matches the driver (for example, `postgresql+psycopg://...` or `postgresql://...`), because `requirements.txt` currently includes only SQLite support via Python's standard library.
+4. Access the deployed site via Render's `https://` URL (browsers require HTTPS for microphone and Web Speech API access).
 
 ---
 
@@ -167,12 +187,27 @@ Table: `transcriptions` (defined in `speech-to-text-app/models.py`)
 
 ---
 
+## Troubleshooting
+
+- **Microphone permission denied (`not-allowed` / `service-not-allowed`):**
+  - Click the site-settings/lock icon next to the browser address bar and allow **Microphone** access, then reload the page.
+  - On Windows/macOS, confirm microphone access is enabled for your browser in system privacy settings.
+  - On remote deployments, verify you are visiting the `https://` URL (browsers block microphone access on plain `http://` outside `localhost`).
+- **Unsupported browser banner or disabled Start button:**
+  - The Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) is supported in **Google Chrome** and **Microsoft Edge**, and is not supported in Firefox. Use Chrome or Edge for live voice capture, or type and save text manually in any browser.
+- **Slow initial load or API timeout on Render:**
+  - Render's free tier spins down inactive instances. After idle periods, the first request can take 30–60 seconds while the container wakes up (cold start). Wait briefly and refresh or retry.
+- **Saved transcriptions disappear after a Render redeploy or restart:**
+  - By default, SQLite writes to `speech-to-text-app/transcriptions.db` on the container's ephemeral disk, which is reset when Render restarts or redeploys a free-tier instance. For persistent cloud storage, attach a paid persistent disk or switch to managed PostgreSQL with `DATABASE_URL` and a PostgreSQL driver in `requirements.txt`.
+
+---
+
 ## Known Limitations
 
 - **Browser speech engine dependency:** Speech recognition uses the browser's built-in **Web Speech API** (supported reliably in Chrome and Edge, not Firefox), not a self-hosted model.
 - **Hinglish recognition accuracy:** Hinglish (`hi-IN`) relies on the browser's speech recognition service, which may transliterate spoken English words into Devanagari script or vary in mixed-language accuracy.
-- **Ephemeral SQLite storage on Render:** SQLite storage on Render's free tier is stored on the container's local filesystem and is not guaranteed to persist across instance restarts, sleeps, or redeploys.
-- **Cold-start delays:** Free-tier cloud hosting may experience cold-start delays after periods of inactivity.
+- **Ephemeral SQLite storage on Render:** SQLite storage on Render's free tier is not guaranteed to persist across instance restarts, sleeps, or redeploys, and SQLite supports only a single writer at a time.
+- **Cold-start delays:** Free hosting on Render may experience cold-start delays after periods of inactivity.
 - **Shared transcription history:** The public demo uses a single shared transcription table without authentication, user isolation, or rate limiting. Do not submit sensitive or private information.
 
 ---
@@ -180,6 +215,6 @@ Table: `transcriptions` (defined in `speech-to-text-app/models.py`)
 ## Future Improvements
 
 - Add user authentication (JWT or session-based) and per-user data isolation.
-- Migrate production persistence to a managed PostgreSQL database on Render.
+- Migrate production persistence to a managed PostgreSQL database on Render (with `psycopg` / `psycopg2-binary` and `DATABASE_URL`).
 - Integrate a server-side or self-hosted ASR model (such as Whisper) for cross-browser compatibility and improved Hinglish accuracy.
 - Add an automated `pytest` test suite and API rate limiting.
